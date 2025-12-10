@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI, GenerateContentResponse } from '@google/generative-ai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+const genAI = new GoogleGenerativeAI(process.env.API_KEY || '');
 
 const SYSTEM_INSTRUCTION = `
 You are the **Alghazal Advisor**, the digital architectural consciousness of **ALGHAZAL ALABYAD TECHNICAL SERVICE**.
@@ -25,27 +25,27 @@ export async function POST(request: NextRequest) {
     try {
         const { history, message } = await request.json();
 
-        const chat = ai.chats.create({
+        const model = genAI.getGenerativeModel({
             model: 'gemini-2.0-flash-exp',
-            config: {
-                systemInstruction: SYSTEM_INSTRUCTION,
-            },
+            systemInstruction: SYSTEM_INSTRUCTION,
+        });
+
+        const chat = model.startChat({
             history: history.map((msg: { role: string; text: string }) => ({
-                role: msg.role,
+                role: msg.role === 'model' ? 'model' : 'user',
                 parts: [{ text: msg.text }]
             }))
         });
 
-        const result = await chat.sendMessageStream({ message });
+        const result = await chat.sendMessageStream(message);
 
         // Create a readable stream for the response
         const encoder = new TextEncoder();
         const stream = new ReadableStream({
             async start(controller) {
                 try {
-                    for await (const chunk of result) {
-                        const responseChunk = chunk as GenerateContentResponse;
-                        const text = responseChunk.text;
+                    for await (const chunk of result.stream) {
+                        const text = chunk.text();
                         if (text) {
                             controller.enqueue(encoder.encode(text + '\n'));
                         }

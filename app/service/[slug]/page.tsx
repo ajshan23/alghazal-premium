@@ -1,6 +1,3 @@
-'use client';
-
-import { useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 
@@ -69,12 +66,9 @@ const serviceData: Record<string, {
     }
 };
 
-export default function ServiceDetail({ params }: { params: { slug: string } }) {
-    const data = serviceData[params.slug];
-
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [params.slug]);
+export default async function ServiceDetail({ params }: { params: Promise<{ slug: string }> }) {
+    const { slug } = await params;
+    const data = serviceData[slug];
 
     if (!data) {
         return (
